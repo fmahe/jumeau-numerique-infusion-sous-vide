@@ -1,0 +1,32 @@
+Jumeau numérique de l'infusion sous vide
+Copyright (c) 2026 François MAHÉ, Arts et Métiers Institute of Technology, LAMPA (Angers)
+
+Ce dépôt (application, code source, textes, fiches, quiz, illustrations et
+documentation) est mis à disposition selon les termes de la licence
+Creative Commons Attribution - Pas d'Utilisation Commerciale - Pas de
+Modification 4.0 International (CC BY-NC-ND 4.0).
+
+Résumé (le texte juridique fait foi) :
+  - Attribution (BY) : citer l'auteur, indiquer la licence et le lien vers
+    celle-ci, signaler toute modification.
+  - Pas d'utilisation commerciale (NC) : aucune utilisation à des fins
+    principalement commerciales ou rémunérées.
+  - Pas de modification (ND) : partage autorisé de l'œuvre telle quelle
+    uniquement ; une version modifiée ne peut pas être diffusée.
+
+Résumé de la licence : https://creativecommons.org/licenses/by-nc-nd/4.0/deed.fr
+Texte juridique :      https://creativecommons.org/licenses/by-nc-nd/4.0/legalcode.fr
+
+Toute utilisation sortant de ce cadre (usage commercial, diffusion d'une
+version adaptée) nécessite l'accord écrit de l'auteur.
+
+Composants tiers intégrés au fichier index.html, qui restent sous leur
+propre licence (textes complets dans le dossier licences-tiers/) :
+  - three.js r147 et OrbitControls : licence MIT, (c) 2010-2022 three.js authors
+  - polices Barlow et Barlow Condensed : SIL Open Font License 1.1,
+    (c) 2017 The Barlow Project Authors
+  - police IBM Plex Mono : SIL Open Font License 1.1, (c) 2017 IBM Corp.
+
+LES RÉSULTATS DE CET OUTIL PROVIENNENT D'UN MODÈLE PÉDAGOGIQUE, FOURNI « EN
+L'ÉTAT », SANS GARANTIE D'AUCUNE SORTE. ILS NE REMPLACENT NI DES ESSAIS RÉELS
+NI DES SIMULATIONS NUMÉRIQUES DÉDIÉES.
