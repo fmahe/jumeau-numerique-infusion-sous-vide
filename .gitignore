@@ -1,0 +1,5 @@
+pkgs/
+tests/engine.js
+tests/*.png
+tests/*.pdf
+node_modules/
