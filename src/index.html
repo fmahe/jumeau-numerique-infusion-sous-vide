@@ -4973,7 +4973,7 @@ const cx = X(rx(m + 11)), cz = Z(rx(m + 12)), k = 4 + Math.floor(rx(m + 13) * 3)
 for (let u = 0; u < k; u++) { const r = 0.00016 + rx(m * 5 + u + 14) * 0.00016; put(cx + (rx(m * 7 + u + 20) - 0.5) * 0.0035, cz + (rx(m * 9 + u + 30) - 0.5) * 0.0035, r, r, r, Q.identity(), col.mi); }
 }
 for (let m = 0, nm = cnt(c, VDg[0] * 100 * kq, 3); m < nm; m++) { const r = 0.00055 + rx(m + 40) * 0.0007; put(X(rx(m + 41)), Z(rx(m + 42)), r, r, r, Q.identity(), col.dg); }
-for (let m = 0, nm = cnt(c, (sat && sim.voidTr ? sim.voidTr[c] : 0) * (wOf ? w : 1) * 100 * kq * 1.2, 6); m < nm; m++) { const r = 0.0007 + rx(m + 80) * 0.0008; put(X(0.35 + 0.3 * rx(m + 81)), Z(rx(m + 82)), r, r, r, Q.identity(), col.tr); }
+for (let m = 0, nm = cnt(c, (sat && sim.voidTr ? sim.voidTr[c] : 0) * (wOf ? w : 1) * 100 * kq * 4, 6); m < nm; m++) { const r = 0.0008 + rx(m + 80) * 0.0012, l = r * (1 + rx(m + 83)); put(X(rx(m + 81)), Z(rx(m + 82)), l, r, r, Q.identity(), col.tr); }
 for (let m = 0, nm = cnt(c, (sat && sim.voidBo ? sim.voidBo[c] : 0) * (wOf ? w : 1) * 100 * kq * 1.1, 7); m < nm; m++) { const r = 0.0003 + Math.pow(rx(m + 90), 2) * 0.0012; put(X(rx(m + 91)), Z(rx(m + 92)), r, r, r, Q.identity(), col.bo); }
 for (let m = 0, nm = cnt(c, (sat ? sim.voidVac[c] : 0) * (wOf ? w : 1) * 100 * kq * 0.5, 5); m < nm; m++) { const r = 0.0008 + rx(m + 70) * 0.0009; put(X(rx(m + 71)), Z(rx(m + 72)), r, r, r, Q.identity(), col.vc); }
 for (let m = 0, nm = cnt(c, VLk[0] * 100 * kq * 0.7, 4); m < nm; m++) {
@@ -5757,7 +5757,7 @@ if (!this._dG || this._dG.length !== N || this._dSim !== sim) { this._dG = new F
 const DG = this._dG, DS = this._dS, snap = this._dSnap; this._dSnap = false;
 for (let c = 0; c < N; c++) {
 d[c * 4] = sim.exists[c] ? Math.round(clamp(f[c], 0, 1) * 255) : 0;
-{ const tg = clamp(f[N + c], 0, 1), ts = sim.sm ? (f[N + c] >= 0.97 ? clamp(sim.sm[c], 0, 1) : 0) : 1;
+{ const tg = clamp(f[N + c], 0, 1), ts = (sim.sm ? (f[N + c] >= 0.97 ? clamp(sim.sm[c], 0, 1) : 0) : 1) * (sim.voidTr ? clamp(1 - 5 * sim.voidTr[c], 0.15, 1) : 1);
 DG[c] = snap || tg < DG[c] - 0.02 ? tg : DG[c] + (tg - DG[c]) * kS;
 DS[c] = snap || ts < DS[c] - 0.02 ? ts : DS[c] + (ts - DS[c]) * kS; }
 d[c * 4 + 1] = Math.round(DG[c] * 255);
@@ -8269,6 +8269,9 @@ if (noResin) bad.push('<b>Pièce non imprégnée</b> : ' + r.dryPct.toFixed(0) +
 if (!noResin && r.dryPct > 0.5) bad.push('<b>Zones sèches</b> : ' + r.dryArea.toFixed(0) + ' cm² (' + r.dryPct.toFixed(1).replace('.', ',') + ' % de la surface). Causes classiques : évent fermé trop tôt, effet de bord qui noie l’évent par les côtés, grille drainante qui court-circuite l’évent, insert.');
 if (!skipQ && r.voids > 2) bad.push('<b>Porosité élevée</b> : ' + r.voids.toFixed(1).replace('.', ',') + ' % de vides. ' + (s.vacLost ? 'Vide perdu pendant la cuisson : l’évent n’a pas été fermé avant la mise en étuve.' : 'Front trop rapide ou trop lent, vide trop poussé (gaz dissous) ou fuite : visez un nombre capillaire proche de l’optimum.'));
 else if (!skipQ && r.voids > 0.8) warn.push('Taux de porosité Vp de ' + r.voids.toFixed(1).replace('.', ',') + ' % : acceptable pour du semi-structurel, pas pour de l’aéronautique (< 1 %).');
+if (!skipQ && s.voidTr) { let pk = 0, ci = -1, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let c = 0; c < s.N; c++) { const v = s.voidTr[c]; if (!(v > 0.01) || !(s.f[s.N + c] >= 0.97)) continue; if (v > pk) { pk = v; ci = c; } const x = (c % s.nx + 0.5) * s.dx, z = (((c / s.nx) | 0) + 0.5) * s.dz; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+const vt = pk + (ci >= 0 ? s.void_[ci] - s.voidTr[ci] : 0);
+if (pk > 0.015) (vt > 0.04 ? bad : warn).push('<b>Ligne de recollement poreuse</b> : jusqu’à ' + (vt * 100).toFixed(1).replace('.', ',') + ' % de vides sur une bande de ' + Math.max(1, Math.round((x1 - x0 + s.dx) * 100)) + ' × ' + Math.max(1, Math.round((z1 - z0 + s.dz) * 100)) + ' cm, vers ' + Math.round(x0 * 100) + '–' + Math.round((x1 + s.dx) * 100) + ' cm de l’entrée : deux fronts se sont rejoints loin de l’évent et l’air enfermé entre eux est resté dans la pièce (zone blanchâtre, mate). En infusion séquentielle, n’ouvrir la ligne suivante qu’une fois le front passé dessus.'); }
 { const w = s.warp(); if (Math.abs(w.gxy) > 2e-4) warn.push('<b>Empilement non équilibré</b> : cisaillement thermique γ ≈ ' + (Math.abs(w.gxy) * 1e6).toFixed(0) + ' µrad, couplage flexion-torsion D₁₆/D₁₁ = ' + w.d16.toFixed(2).replace('.', ',') + '.'); }
 { const w = s.warp(); if (w.defl > 0.001) warn.push('<b>Voilement</b> : flèche ≈ ' + (w.defl * 1000).toFixed(0) + ' mm (empilement non symétrique, contraintes thermiques figées depuis ≈ ' + w.Tset.toFixed(0) + ' °C).'); }
 if (!skipQ && r.alphaMean < 0.85) bad.push('<b>Cuisson incomplète</b> : conversion moyenne de ' + (r.alphaMean * 100).toFixed(0) + ' %. ' + (r.alphaMean < 0.35 ? 'Le pic d’exotherme n’a pas eu lieu : la résine est encore liquide et reste en grande partie sur le moule.' : 'La résine n’est pas entièrement réticulée : elle colle, en reste sur le moule au démoulage, et la pièce est molle.'));
