@@ -1348,7 +1348,7 @@ const nS = q.layout === 'line' ? clamp(Math.round(q.seqN || 1), 1, 5) : 1;
 for (let k = 1; k < nS; k++) {
 const i = clamp(Math.round(k * nx / nS), 1, nx - 2), nodes = [];
 for (let j = 0; j < ny; j++) { const c = j * nx + i, n = hasDM[c] ? c : N + c; if (this.exists[n]) nodes.push(n); }
-this.seqLines.push({ k: k, i: i, x: (i + 0.5) * this.dx, nodes: nodes, open: false, at: null, closedAt: null, reachedAt: null });
+this.seqLines.push({ k: k, i: i, x: (i + 0.5) * this.dx, nodes: nodes, open: false, at: null, closedAt: null, reachedAt: null, prime: 0 });
 }
 this.seqAuto = !!q.seqAuto;
 const ea = [], eb = [], et = [];
@@ -1508,7 +1508,7 @@ reset() {
 const N = this.N, M = this.M, q = this.p;
 this.t = 0;
 this.inletOpen = false;
-this.mainOff = false; (this.seqLines || []).forEach(l => { l.open = false; l.at = null; l.closedAt = null; l.reachedAt = null; });
+this.mainOff = false; (this.seqLines || []).forEach(l => { l.open = false; l.at = null; l.closedAt = null; l.reachedAt = null; l.prime = 0; l.closePrev = false; });
 this.ventOpen = true;
 this.vacuumP = q.Pvac;
 this.Pv = q.Pvac + (q.leak ? 9000 : 0);
@@ -1677,13 +1677,24 @@ const l = this.seqLines[k - 1]; if (!l || l.open) return false;
 if (this.potEmpty || this.hoseOut || this.potMass() <= POT_EMPTY) return false;
 l.open = true; l.at = this.t; this.quiet = 0; this.fMarkF = null; this.stalledAt = null;
 if (this.tStart == null) this.tStart = this.t;
+this.log('Ouverture de la ligne d’entrée ' + (k + 1) + (auto ? ' par le pilote (front arrivé)' : ''), 'inlet');
+if ((l.prime || 0) >= PRIME_T) this.activateSeq(l);
+return true;
+}
+primeSeq(dt) {
+this.seqLines.forEach(l => {
+if (!l.open || (l.prime || 0) >= PRIME_T) return;
+const d = Math.min(dt, PRIME_T - (l.prime || 0));
+l.prime = (l.prime || 0) + d; this.massIn += V_HOSE * 0.5 * d / PRIME_T * this.res.rho; this.quiet = 0;
+if (l.prime >= PRIME_T) { this.activateSeq(l); this.log('Ligne d’entrée ' + (l.k + 1) + ' amorcée : la résine atteint le renfort', 'inlet'); }
+});
+}
+activateSeq(l) {
+if (l.closePrev) { l.closePrev = false; this.seqLines.forEach(m => { if (m.k < l.k && m.open) this.closeSeq(m.k); }); this.setMainOff(true); }
 l.nodes.forEach(n => {
 if (this.f[n] < 1) { const dv = (1 - this.f[n]) * this.Vp[n]; this.volIn += dv; this.massIn += dv * this.res.rho; }
 this.kind[n] = 1; this.f[n] = 1; this.ap[n] = 0; this.alpha[n] = this.alphaPot; if (!(this.tSat[n] >= 0)) this.tSat[n] = this.t;
 });
-this.massIn += V_HOSE * 0.5 * this.res.rho;
-this.log('Ouverture de la ligne d’entrée ' + (k + 1) + (auto ? ' par le pilote (front arrivé)' : ''), 'inlet');
-return true;
 }
 closeSeq(k, quietLog) {
 const l = this.seqLines[k - 1]; if (!l || !l.open) return false;
@@ -1704,7 +1715,7 @@ L.forEach(l => { if (l.reachedAt == null && l.nodes.length) { let s = 0; l.nodes
 if (!this.seqAuto || !this.inletOpen || this.potEmpty || this.hoseOut) return;
 for (const l of L) {
 if (l.open || l.closedAt != null || l.reachedAt == null) continue;
-if (this.openSeq(l.k, true) && this.seqClosePrev) { L.forEach(m => { if (m.k < l.k && m.open) this.closeSeq(m.k); }); this.setMainOff(true); }
+if (this.seqClosePrev) l.closePrev = true; if (!this.openSeq(l.k, true)) l.closePrev = false;
 }
 }
 closeVent() {
@@ -1800,7 +1811,7 @@ for (let n = 0; n < M; n++) if (this.kind0[n] === 1) { this.kind[n] = 0; if (thi
 this.log('Pot vide, robinet d’entrée ouvert : la ligne d’injection aspire de l’air, une poche d’air pousse la résine', 'inlet');
 }
 if (this.potEmpty) this.seqLines.forEach(l => { if (l.open) this.closeSeq(l.k); });
-if (this.seqLines.length) this.seqPilot();
+if (this.seqLines.length) { this.seqPilot(); if (!this.potEmpty && !this.hoseOut) this.primeSeq(this.lastDt || 0.05); }
 if (this.inletOpen && !this.potEmpty && !this.hoseOut && this.primeAcc < PRIME_T) {
 const d = Math.min(this.lastDt || 0.05, PRIME_T - this.primeAcc);
 this.primeAcc += d; this.massIn += V_PRIME * d / PRIME_T * this.res.rho; this.quiet = 0;
@@ -5939,7 +5950,7 @@ this.tapeStrand.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts
 }
 this.setValve(this.clampIn, pr.inletOpen && !pr.mainOff); this.setValve(this.clampVent, pr.ventOpen);
 (this.seqValves || []).forEach((v, m) => { const q = pr.seq && pr.seq[m]; this.setValve(v, !!(q && q.open)); });
-(this.seqHoses || []).forEach((h, m) => { const q = pr.seq && pr.seq[m], k = q && q.used ? 1 : 0; tubeFill(h.userData.inner, k, 0); const fm = h.userData.shell; if (fm && fm.userData.film) fm.userData.film.uBodyA.value = k > 0 ? 0.16 : 0.68; });
+(this.seqHoses || []).forEach((h, m) => { const q = pr.seq && pr.seq[m], k = q ? (q.hose != null ? q.hose : q.used ? 1 : 0) : 0; tubeFill(h.userData.inner, k, 0); const fm = h.userData.shell; if (fm && fm.userData.film) fm.userData.film.uBodyA.value = k > 0 ? 0.16 : 0.68; });
 tubeFill(this.hoses.inlet.userData.inner, pr.inletPrimed, pr.hoseAir || 0);
 tubeFill(this.hoses.vent.userData.inner, pr.ventPrimed || 0);
 const seeThrough = (mat, k, a0, a1) => { if (mat && mat.userData.film) mat.userData.film.uBodyA.value = lerp(a0, a1, clamp(k * 20, 0, 1)); };
@@ -8208,12 +8219,12 @@ app.actSig = ''; updateLive(); renderCtl();
 }
 function updateSeqCtl() {
 const s = app.sim; if (!$('#seqCtl')) return;
-const st = (open, at, reached, closed) => open ? 'ouverte' + (at != null ? ' depuis ' + fmtT(s.t - at) : '') : closed ? 'fermée après usage' : reached ? 'front arrivé' : 'fermée';
+const st = (open, at, reached, closed, prim) => open ? (prim ? 'amorçage…' : 'ouverte' + (at != null ? ' depuis ' + fmtT(s.t - at) : '')) : closed ? 'fermée après usage' : reached ? 'front arrivé' : 'fermée';
 const m = s.inletOpen && !s.mainOff;
 setTxt($('#seqS0'), !s.inletOpen ? (s.tStart != null ? 'fermée' : 'à ouvrir (robinet d’entrée)') : s.mainOff ? 'fermée par le pilote' : s.primeAcc < 45 ? 'amorçage…' : 'ouverte');
 const b0 = $('#seqB0'); setTxt(b0, m ? 'Fermer' : 'Ouvrir'); b0.disabled = !s.inletOpen || s.curing; b0.classList.toggle('on', m);
 s.seqLines.forEach(l => {
-setTxt($('#seqS' + l.k), st(l.open, l.at, l.reachedAt != null, l.closedAt != null && !l.open));
+setTxt($('#seqS' + l.k), st(l.open, l.at, l.reachedAt != null, l.closedAt != null && !l.open, (l.prime || 0) < 45));
 const b = $('#seqB' + l.k); setTxt(b, l.open ? 'Fermer' : 'Ouvrir'); b.disabled = s.curing || s.potEmpty || s.hoseOut || (!l.open && s.filledAt != null && !s.inletOpen); b.classList.toggle('on', l.open);
 });
 }
@@ -9211,7 +9222,7 @@ tlRecord();
 while (target > 1e-4 && performance.now() - t0 < 11) { const d = s.advance(target, 8); tlRecord(); if (d <= 1e-9) break; target -= d; if (s.curing && s.checkCureEnd()) break; }
 }
 if (app.phase >= 5) {
-proc.seq = s.seqLines.map(l => ({ open: l.open, used: l.at != null, fill: l.at != null || l.reachedAt != null ? 1 : 0 })); proc.mainOff = !!s.mainOff;
+proc.seq = s.seqLines.map(l => { const pf = clamp((l.prime || 0) / 45, 0, 1); return { open: l.open, used: l.at != null, hose: clamp(pf / 0.75, 0, 1), fill: Math.max(clamp((pf - 0.75) / 0.2, 0, 1), l.reachedAt != null ? 1 : 0) }; }); proc.mainOff = !!s.mainOff;
 proc.inletOpen = s.inletOpen; proc.ventOpen = s.ventOpen; proc.potEmpty = s.potEmpty; proc.hoseOut = !!s.hoseOut && app.phase === 5; proc.hoseAir = app.phase === 5 && s.hoseAirFrac ? s.hoseAirFrac() : 0;
 { const pf = s.primeFrac ? s.primeFrac() : 1; proc.inletPrimed = clamp(pf / 0.75, 0, 1); proc.spiralIn = clamp((pf - 0.75) / 0.2, 0, 1); proc.bridgeIn = clamp((pf - 0.75) / 0.25, 0, 1); }
 const used = s.massPart() + s.massTrap;
