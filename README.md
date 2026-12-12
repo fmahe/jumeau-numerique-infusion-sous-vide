@@ -2,7 +2,7 @@
 
 **Un simulateur pédagogique pour comprendre, pas à pas, la fabrication d’une pièce composite par infusion de résine sous vide.**
 
-### [▶ Lancer l’application](https://fmahe.github.io/jumeau-numerique-infusion-sous-vide/)
+### [▶ Lancer l’application](https://fmahe.github.io/jumeau-numerique_infusion-sous-vide/)
 
 Rien à installer : l’application s’ouvre dans le navigateur, sur ordinateur, tablette ou téléphone. Elle fonctionne aussi hors ligne : téléchargez le fichier [`index.html`](index.html) et ouvrez-le.
 
